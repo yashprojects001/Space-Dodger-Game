@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Dodger 🚀</title>
+
+<style>
+:root{
+  --bg:#020617;
+  --neon:#38bdf8;
+  --danger:#ef4444;
+  --text:#e2e8f0;
+}
+
+body{
+  margin:0;
+  overflow:hidden;
+  background:radial-gradient(circle at top,#020617,#000);
+  font-family:Segoe UI, sans-serif;
+  color:var(--text);
+  text-align:center;
+}
+
+h1{
+  margin:10px 0 0;
+  text-shadow:0 0 20px var(--neon);
+}
+
+#score{
+  font-size:1.2rem;
+  margin-bottom:5px;
+}
+
+canvas{
+  background:black;
+  box-shadow:0 0 30px var(--neon);
+  border:2px solid var(--neon);
+  border-radius:12px;
+}
+
+#gameOver{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:2rem;
+  display:none;
+  text-shadow:0 0 20px var(--danger);
+}
+
+button{
+  margin-top:15px;
+  padding:10px 20px;
+  border:none;
+  border-radius:10px;
+  background:linear-gradient(135deg,#38bdf8,#a78bfa);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>🚀 Space Dodger</h1>
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<div id="gameOver">
+  💀 GAME OVER <br>
+  <button onclick="restartGame()">Restart</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let player = {
+  x: 180,
+  y: 520,
+  width: 40,
+  height: 40,
+  speed: 6
+};
+
+let meteors = [];
+let keys = {};
+let score = 0;
+let gameRunning = true;
+let spawnRate = 100;
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function spawnMeteor(){
+  const size = Math.random()*30 + 20;
+  meteors.push({
+    x: Math.random() * (canvas.width - size),
+    y: -size,
+    size: size,
+    speed: Math.random()*2 + 2
+  });
+}
+
+function update(){
+  if(!gameRunning) return;
+
+  // Move player
+  if(keys["ArrowLeft"] || keys["a"]) player.x -= player.speed;
+  if(keys["ArrowRight"] || keys["d"]) player.x += player.speed;
+
+  // Boundaries
+  player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+
+  // Update meteors
+  meteors.forEach((m, index) => {
+    m.y += m.speed;
+
+    // Collision detection
+    if(
+      player.x < m.x + m.size &&
+      player.x + player.width > m.x &&
+      player.y < m.y + m.size &&
+      player.y + player.height > m.y
+    ){
+      endGame();
+    }
+
+    // Remove off-screen meteors
+    if(m.y > canvas.height){
+      meteors.splice(index, 1);
+      score++;
+      document.getElementById("score").textContent = "Score: " + score;
+    }
+  });
+
+  // Increase difficulty
+  if(score % 10 === 0 && score !== 0){
+    spawnRate = Math.max(30, spawnRate - 1);
+  }
+}
+
+function drawPlayer(){
+  ctx.fillStyle = "#38bdf8";
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 15;
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+  ctx.shadowBlur = 0;
+}
+
+function drawMeteors(){
+  meteors.forEach(m => {
+    ctx.fillStyle = "#ef4444";
+    ctx.shadowColor = "#ef4444";
+    ctx.shadowBlur = 15;
+    ctx.fillRect(m.x, m.y, m.size, m.size);
+    ctx.shadowBlur = 0;
+  });
+}
+
+function gameLoop(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  update();
+  drawPlayer();
+  drawMeteors();
+  if(gameRunning) requestAnimationFrame(gameLoop);
+}
+
+function endGame(){
+  gameRunning = false;
+  document.getElementById("gameOver").style.display = "block";
+}
+
+function restartGame(){
+  meteors = [];
+  score = 0;
+  spawnRate = 100;
+  gameRunning = true;
+  player.x = 180;
+  document.getElementById("score").textContent = "Score: 0";
+  document.getElementById("gameOver").style.display = "none";
+  gameLoop();
+}
+
+// Spawn meteors continuously
+setInterval(() => {
+  if(gameRunning) spawnMeteor();
+}, spawnRate);
+
+gameLoop();
+</script>
+
+</body>
+</html>
